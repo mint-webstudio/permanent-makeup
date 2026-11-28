@@ -1,4 +1,10 @@
+# OS
 .DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+
+# Vercel
 .vercel
-node_modules
-*.log
