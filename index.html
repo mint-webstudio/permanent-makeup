@@ -1140,6 +1140,14 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 }
 #rvSwiper .rv-name.rv-split br { display: none; }
 #rvSwiper .rv-name.rv-split .rv-l1 { display: block; }
+/* ===== сенсорні екрани: світлішає при натисканні; заливка лише після тапу, без залипання від наведення ===== */
+@media (hover: none), (pointer: coarse) {
+  .btn:hover, .more:hover, .btn-light:hover, .btn-12:hover { opacity: 1 !important; }
+  .btn:active, .more:active, .btn-light:active, .btn-12:active { opacity: .82 !important; transition: none !important; }
+  .btn-12:hover { --fill: 0; }
+  .btn-12:hover span { color: var(--cream); }
+  .btn-12.is-inverted span { color: var(--ink); }
+}
 </style>
 </head>
 <body>
@@ -1182,7 +1190,7 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         <h3>Перманент брів</h3>
         <p>форма без маркера, колір без бруду</p>
       </div>
-      <div class="img"><img src="photo-2.webp" width="700" height="446" alt="Перманент брів: результат роботи майстра" loading="lazy" decoding="async"></div>
+      <div class="img"><img src="photo-2.webp" width="700" height="446" alt="Перманент брів: результат роботи майстра"></div>
     </div>
 
     <div class="service">
@@ -1190,7 +1198,7 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         <h3>Перманент губ</h3>
         <p>свіжий відтінок, без «татуажного» контуру</p>
       </div>
-      <div class="img lips"><img src="photo-3.webp" width="700" height="517" alt="Перманент губ: результат роботи майстра" loading="lazy" decoding="async"></div>
+      <div class="img lips"><img src="photo-3.webp" width="700" height="517" alt="Перманент губ: результат роботи майстра"></div>
     </div>
   </section>
 
@@ -1430,73 +1438,6 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         btn.style.removeProperty('--fill');
       }
     }
-    function fire(btn, fx) {
-      if (fx.fired || fx.dead) return;
-      fx.fired = true;
-      fx.phase = 'done';
-      btn.__locked = true;
-      btn.__acted = performance.now();
-      var ep = epoch;
-      setFill(btn, 1);
-      function go() {
-        if (ep !== epoch) return;
-        btn.__activate();
-        if (btn.__ext) ext = btn;               // страховка: якщо сторінка пішла у фон, відкат при поверненні
-        setTimeout(function () {                // відкат одразу після дії, і для зовнішніх посилань теж
-          if (ext === btn) ext = null;
-          if (ep !== epoch || btn.__fx !== fx) return;
-          tween(btn, fx, 1, 0, REV_MS, function () { clearFx(btn, fx); });
-        }, 350);
-      }
-      if (btn.__delay) setTimeout(go, btn.__delay); else go();   // коротка пауза перед дією (внутрішні переходи)
-    }
-    /* пам'ятаємо кнопку-перехід, щоб відкат спрацював і після перезавантаження сторінки */
-    function rememberExt(btn) {
-      try { sessionStorage.setItem('btnExt', btn.getAttribute('href') || ''); } catch (err) {}
-    }
-    function restoreExt() {
-      var k = null;
-      try { k = sessionStorage.getItem('btnExt'); sessionStorage.removeItem('btnExt'); } catch (err) {}
-      if (!k) return;
-      var b = null;
-      document.querySelectorAll('.btn-12').forEach(function (x) { if (!b && x.getAttribute('href') === k) b = x; });
-      if (!b) return;
-      var fx = { p: 1, raf: 0, phase: 'done', at: 0, fired: true, dead: false };
-      b.__fx = fx;
-      b.__locked = true;
-      b.classList.add('is-pressing', 'is-inverted');
-      b.style.setProperty('--fill', '1');
-      ext = b;
-      requestAnimationFrame(function () { requestAnimationFrame(onBack); });
-    }
-    function pressStart(btn) {
-      if (btn.__fx) clearFx(btn, btn.__fx);
-      var fx = { p: 0, raf: 0, phase: 'press', at: performance.now(), fired: false, dead: false };
-      btn.__fx = fx;
-      btn.classList.add('is-pressing');
-      if (reduceMq.matches) return;            // без анімації: дія при відпусканні
-      tween(btn, fx, 0, 1, FILL_MS, function () { fire(btn, fx); });
-    }
-    function pressEnd(btn) {
-      var fx = btn.__fx;
-      if (!fx || fx.phase !== 'press') return;
-      if (reduceMq.matches) { fire(btn, fx); return; }
-      if (performance.now() - fx.at < TAP_MAX) {
-        fx.phase = 'complete';                 // тап: доливаємо до кінця і виконуємо дію
-        tween(btn, fx, fx.p, 1, FILL_MS, function () { fire(btn, fx); });   // заливка проигрывается полностью, потом дія
-      } else {
-        fx.phase = 'reverse';                  // утримали і відпустили: відкат без дії
-        btn.__resolved = performance.now();   // дотик скасовано: страховка click не має виконувати дію
-        tween(btn, fx, fx.p, 0, fx.p * REV_MS, function () { clearFx(btn, fx); });
-      }
-    }
-    function pressAbort(btn) {
-      var fx = btn.__fx;
-      if (!fx || fx.phase !== 'press') return;
-      fx.phase = 'reverse';
-      if (reduceMq.matches) { clearFx(btn, fx); return; }
-      tween(btn, fx, fx.p, 0, fx.p * REV_MS, function () { clearFx(btn, fx); });
-    }
     function clickFill(btn) {                  // миша / клавіатура
       if (btn.__busy || btn.__locked) return;
       if (btn.__precheck && !btn.__precheck()) return;
@@ -1518,38 +1459,14 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
     function bindFill(btn, activate, precheck) {
       btn.__activate = activate;
       btn.__precheck = precheck || null;
-      btn.addEventListener('pointerdown', function (e) {
-        if (e.pointerType === 'mouse' || !e.isPrimary) return;
-        btn.__touchAt = performance.now();
-        if (btn.__locked || btn.__busy) return;
-        if (btn.__precheck && !btn.__precheck()) return;
-        pressStart(btn);
-      });
-      btn.addEventListener('pointerup', function (e) { if (e.pointerType !== 'mouse') pressEnd(btn); });
-      btn.addEventListener('pointercancel', function () { pressAbort(btn); });
-      btn.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'mouse') pressAbort(btn); });
       btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
       btn.addEventListener('click', function (e) {
         e.preventDefault();
-        var tc = performance.now();
-        var pt = btn.__touchAt;                        // час початку дотику
-        btn.__touchAt = 0;
-        if (pt && tc - pt < 600) {
-          /* страховка: якщо pointer-шлях не спрацював (перший захід, браузер перехопив жест), дія виконується з click */
-          setTimeout(function () {
-            if ((btn.__acted || 0) >= pt || (btn.__resolved || 0) >= pt) return;   // дія вже виконана або дотик скасовано
-            if (btn.__fx) clearFx(btn, btn.__fx);
-            var fx = { p: 1, raf: 0, phase: 'press', at: pt, fired: false, dead: false };
-            btn.__fx = fx;
-            btn.classList.add('is-pressing');
-            fire(btn, fx);
-          }, 700);
-          return;
-        }
-        if (pt) return;                                // touch-жест без коротного тапу вже оброблено pointer-шляхом
-        clickFill(btn);
+        clickFill(btn);                        // заливка проигрывается полностью, затем дія (ПК і сенсор однаково)
       });
     }
+    /* iOS Safari применяет :active к кнопкам только при наличии touchstart-обработчика */
+    document.addEventListener('touchstart', function () {}, { passive: true });
     function runLink(a) {
       var href = a.getAttribute('href');
       if (!href) return;
@@ -1613,7 +1530,6 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
     document.addEventListener('visibilitychange', function () { if (document.hidden) onLeave(); else onBack(); });
     /* будь-яке касання по екрану також відкочує кнопку-перехід */
     document.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') onBack(); }, true);
-    restoreExt();
     bg.addEventListener('click', function (e) {
       if (e.target === bg) closeModal();
     });
