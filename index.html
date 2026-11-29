@@ -1143,7 +1143,6 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 /* ===== сенсорні екрани: світлішає при натисканні; заливка лише після тапу, без залипання від наведення ===== */
 @media (hover: none), (pointer: coarse) {
   .btn:hover, .more:hover, .btn-light:hover, .btn-12:hover { opacity: 1 !important; }
-  .btn:active, .more:active, .btn-light:active, .btn-12:active { opacity: .82 !important; transition: none !important; }
   .btn-12:hover { --fill: 0; }
   .btn-12:hover span { color: var(--cream); }
   .btn-12.is-inverted span { color: var(--ink); }
@@ -1465,8 +1464,6 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         clickFill(btn);                        // заливка проигрывается полностью, затем дія (ПК і сенсор однаково)
       });
     }
-    /* iOS Safari применяет :active к кнопкам только при наличии touchstart-обработчика */
-    document.addEventListener('touchstart', function () {}, { passive: true });
     function runLink(a) {
       var href = a.getAttribute('href');
       if (!href) return;
