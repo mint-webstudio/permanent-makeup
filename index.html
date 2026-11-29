@@ -617,9 +617,9 @@
   }
   .btn-12.is-pressing:after,
   .btn-12.is-pressing:before { transition: none; }
-  /* контакти: без затемнення при натисканні (через opacity кнопка світлішала) і з плавною появою reveal */
-  .more.btn-12:active, .more.btn-12:hover, .more.btn-12:focus { opacity: 1; }
-  .more.btn-12.reveal { transition: opacity .9s cubic-bezier(.22,.61,.36,1), transform .9s cubic-bezier(.22,.61,.36,1); }
+  /* усі кнопки: без затемнення при натисканні (через opacity кнопка світлішала) і з плавною появою reveal */
+  .btn-12:active, .btn-12:hover, .btn-12:focus { opacity: 1; }
+  .btn-12.reveal { transition: opacity .9s cubic-bezier(.22,.61,.36,1), transform .9s cubic-bezier(.22,.61,.36,1); }
 .qa[open]:not(.is-closing) .pm::after,.qa.is-open .pm::after{transform:translate(-50%,-50%) rotate(0deg)}.qa .pm{width:16px;height:16px;border-radius:0;background:none}.qa .pm::before,.qa .pm::after{width:16px;height:1px;background:var(--cream)}.qa .pm{transition:transform .45s cubic-bezier(.22,.61,.36,1)}.qa[open]:not(.is-closing) .pm,.qa.is-open .pm{transform:rotate(45deg)}.qa[open]:not(.is-closing) .pm::after,.qa.is-open .pm::after{transform:translate(-50%,-50%) rotate(90deg)}.qa .pm::before,.qa .pm::after{background:#fff;height:1px}.hero{background:linear-gradient(180deg,rgba(15,13,14,.35) 0%,rgba(15,13,14,.55) 60%,rgba(15,13,14,.75) 100%),url(assets/hero.webp) center 100%/auto 106% no-repeat!important}.about-photo,.pic-cell .pic{display:none!important}.rv-track{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 20px;padding:0;outline:none}.rv-track::-webkit-scrollbar{display:none}.rv-card{flex:0 0 calc(50% - 4px);scroll-snap-align:start;background:var(--red);color:var(--cream);padding:22px 20px 24px;display:flex;flex-direction:column;box-sizing:border-box}.rv-name{font-family:'Montserrat Alternates','Montserrat',sans-serif;font-size:15px;line-height:1.3;letter-spacing:.02em;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid rgba(245,241,234,.35)}.rv-text{font-size:15px;line-height:1.5;margin:0}.rv-controls{display:flex;justify-content:center;gap:14px;margin-top:20px}.rv-btn{width:46px;height:46px;border:1px solid var(--ink);background:transparent;color:var(--ink);font-size:20px;cursor:pointer;border-radius:0;padding:0;transition:opacity .25s ease}.rv-btn:disabled{opacity:.3;cursor:default}.rv-btn:focus-visible,.rv-track:focus-visible{outline:2px solid var(--red);outline-offset:3px}@media (min-width:600px){.rv-card{padding:26px 24px 28px}.rv-text{font-size:16px}}.final-contacts{background:#F5F2EB;border-left:6px solid #000;padding:64px 20px 56px 22px;margin-top:40px;color:#000}@media (min-width:600px){.final-contacts{padding:72px 28px 64px 30px}}.fc-title{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:900;font-size:clamp(34px,11vw,52px);line-height:.95;letter-spacing:-0.035em;color:#000;margin:0 0 30px}.fc-card{background:#fff;border:1px solid #3B0A0D;padding:22px 20px 20px;margin-bottom:16px}.fc-card h3{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:800;font-size:22px;margin:0 0 10px;color:#000}.fc-card p{font-family:Inter,Arial,sans-serif;font-size:16px;line-height:1.45;margin:0 0 8px;color:#000}.fc-hours{opacity:.8}.fc-map{height:150px;margin:14px 0 0;overflow:hidden}.fc-map svg{display:block;width:100%;height:100%}.fc-btn{display:flex;align-items:center;justify-content:center;height:52px;background:#3B0A0D;color:#fff;text-decoration:none;font-family:Inter,Arial,sans-serif;font-weight:700;font-size:14px;letter-spacing:.04em;margin-top:14px;border:0;border-radius:0}.fc-btn-big{height:60px;font-size:15px;margin-top:0}.fc-contact{display:grid;gap:12px}.fc-btn-outline{flex:1;display:flex;align-items:center;justify-content:center;height:52px;border:1.5px solid #3B0A0D;color:#3B0A0D;background:transparent;text-decoration:none;font-family:Inter,Arial,sans-serif;font-weight:700;font-size:14px;letter-spacing:.04em;border-radius:0}.fc-phone{display:block;text-align:center;font-family:Inter,Arial,sans-serif;font-size:18px;color:#000;padding:10px 0;text-decoration:underline}.final-contacts a:focus-visible{outline:2px solid #3B0A0D;outline-offset:3px}
   /* ===== локація під кнопкою Viber ===== */
   .loc { margin-top: 30px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
@@ -1402,6 +1402,7 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
     var TAP_MAX = 180;   // утримання коротше за це = тап (доливається до кінця)
     var REV_MS = 200;    // тривалість відкату (як на ПК)
     var PRESS_MS = reduceMq.matches ? 0 : 220;
+    var HOLD_MS = 400;   // довше цього — це зажаття, а не тап
     var epoch = 0;       // збільшується при скиданні, щоб відкладені дії не спрацювали
     var ext = null;      // кнопка, що веде зі сторінки: заливка лишається до повернення
 
@@ -1520,35 +1521,16 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
     function bindFill(btn, activate, precheck) {
       btn.__activate = activate;
       btn.__precheck = precheck || null;
+      /* реагуємо лише на короткий тап; зажаття (довше HOLD_MS) не дає ні заливки, ні дії */
       btn.addEventListener('pointerdown', function (e) {
-        if (e.pointerType === 'mouse' || !e.isPrimary) return;
-        btn.__touchAt = performance.now();
-        if (btn.__locked || btn.__busy) return;
-        if (btn.__precheck && !btn.__precheck()) return;
-        pressStart(btn);
+        btn.__touchAt = e.pointerType === 'mouse' ? 0 : performance.now();
       });
-      btn.addEventListener('pointerup', function (e) { if (e.pointerType !== 'mouse') pressEnd(btn); });
-      btn.addEventListener('pointercancel', function () { pressAbort(btn); });
-      btn.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'mouse') pressAbort(btn); });
       btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
       btn.addEventListener('click', function (e) {
         e.preventDefault();
-        var tc = performance.now();
-        var pt = btn.__touchAt;                        // час початку дотику
+        var pt = btn.__touchAt;
         btn.__touchAt = 0;
-        if (pt && tc - pt < 600) {
-          /* страховка: якщо pointer-шлях не спрацював (перший захід, браузер перехопив жест), дія виконується з click */
-          setTimeout(function () {
-            if ((btn.__acted || 0) >= pt || (btn.__resolved || 0) >= pt) return;   // дія вже виконана або дотик скасовано
-            if (btn.__fx) clearFx(btn, btn.__fx);
-            var fx = { p: 1, raf: 0, phase: 'press', at: pt, fired: false, dead: false };
-            btn.__fx = fx;
-            btn.classList.add('is-pressing');
-            fire(btn, fx);
-          }, 700);
-          return;
-        }
-        if (pt) return;                                // touch-жест без коротного тапу вже оброблено pointer-шляхом
+        if (pt && performance.now() - pt > HOLD_MS) return;   // зажаття: без реакції
         clickFill(btn);
       });
     }
