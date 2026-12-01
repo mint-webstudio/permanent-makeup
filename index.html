@@ -657,6 +657,9 @@
   }
   #rvSwiper .rv-name { font-size: 14px; margin: 0 0 14px; padding-bottom: 12px; }
   #rvSwiper .rv-text { font-size: 15px; line-height: 1.5; font-weight: normal; }
+.service{height:auto;min-height:240px}
+.service .img{height:auto;align-self:center;margin:12px;overflow:hidden}
+.service .img img{width:100%;height:auto;object-fit:contain}
 </style>
 <style>
 /**
@@ -1184,7 +1187,7 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         <h3>Перманент брів</h3>
         <p>форма без маркера, колір без бруду</p>
       </div>
-      <div class="img"><img src="assets/brows.webp" width="700" height="446" alt="Перманент брів: результат роботи майстра"></div>
+      <div class="img"><img src="assets/brows-2.webp" width="1000" height="1000" alt="Перманент брів: до і після" loading="lazy"></div>
     </div>
 
     <div class="service">
@@ -1192,8 +1195,24 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         <h3>Перманент губ</h3>
         <p>свіжий відтінок, без «татуажного» контуру</p>
       </div>
-      <div class="img lips"><img src="assets/lips.webp" width="700" height="517" alt="Перманент губ: результат роботи майстра"></div>
+      <div class="img lips"><img src="assets/lips-3.webp" width="1000" height="1000" alt="Перманент губ: до і після" loading="lazy"></div>
     </div>
+
+      <div class="service">
+       <div class="txt">
+         <h3>Перманент повік (стрілка / розтушовка)</h3>
+         <p>м’який градієнт і виразний погляд, без «синього» пігменту та грубих ліній</p>
+       </div>
+       <div class="img"><img src="assets/lashes-4-b.webp" width="1000" height="1113" alt="Перманент повік: стрілка та розтушовка" loading="lazy"></div>
+     </div>
+
+      <div class="service">
+       <div class="txt">
+         <h3>Перманент повік (міжвійковий простір)</h3>
+         <p>ефект густих вій та глибина погляду, без видимого контуру</p>
+       </div>
+       <div class="img"><img src="assets/lashes-5-b.webp" width="1000" height="1000" alt="Перманент повік: міжвійковий простір" loading="lazy"></div>
+     </div>
   </section>
 
   <!-- ===== МІЙ ПІДХІД ===== -->
@@ -1259,11 +1278,12 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 
   <!-- ===== ВАРТІСТЬ ===== -->
   <section class="prices">
-    <h2 class="h">Вартість<br><span class="nw">процедур</span></h2>
+    <h2 class="h">Вартість<br><span class="nw">процедури</span></h2>
     <ul class="price-list">
   <li><span>Перманент брів</span><b>3 500 ₴</b></li>
   <li><span>Перманент губ</span><b>3 800 ₴</b></li>
-  <li><span>Міжвійка</span><b>2 800 ₴</b></li>
+  <li><span>Перманент повік (міжвійковий простір)</span><b>2 800 ₴</b></li>
+   <li><span>Перманент повік (стрілка / розтушовка)</span><b>3 500 ₴</b></li>
   <li><span>Корекція (через 1–1,5 місяця)</span><b>від 1 500 ₴</b></li>
   <li><span>Оновлення (через 12–24 місяці)</span><b>від 2 500 ₴</b></li>
 </ul>
@@ -1483,8 +1503,15 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
     function pressEnd(btn) {
       var fx = btn.__fx;
       if (!fx || fx.phase !== 'press') return;
-      fx.phase = 'complete';                   // відпустили (тап або після зажаття): доливаємо до кінця і виконуємо дію
-      tween(btn, fx, fx.p, 1, FILL_MS, function () { fire(btn, fx); });
+      if (reduceMq.matches) { fire(btn, fx); return; }
+      if (performance.now() - fx.at < TAP_MAX) {
+        fx.phase = 'complete';                 // тап: доливаємо до кінця і виконуємо дію
+        tween(btn, fx, fx.p, 1, FILL_MS, function () { fire(btn, fx); });   // заливка проигрывается полностью, потом дія
+      } else {
+        fx.phase = 'reverse';                  // утримали і відпустили: відкат без дії
+        btn.__resolved = performance.now();   // дотик скасовано: страховка click не має виконувати дію
+        tween(btn, fx, fx.p, 0, fx.p * REV_MS, function () { clearFx(btn, fx); });
+      }
     }
     function pressAbort(btn) {
       var fx = btn.__fx;
@@ -1515,21 +1542,16 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
       btn.__activate = activate;
       btn.__precheck = precheck || null;
       /* реагуємо лише на короткий тап; зажаття (довше HOLD_MS) не дає ні заливки, ні дії */
-      /* палець: заливка починається при дотику і лишається, поки палець тримає кнопку; дія — після заливки (тап або зажаття) */
       btn.addEventListener('pointerdown', function (e) {
-        if (e.pointerType === 'mouse') { btn.__touch = false; return; }
-        btn.__touch = true;
-        if (btn.__busy || btn.__locked) return;
-        if (btn.__precheck && !btn.__precheck()) return;
-        pressStart(btn);
+        btn.__touchAt = e.pointerType === 'mouse' ? 0 : performance.now();
       });
-      btn.addEventListener('pointerup', function (e) { if (btn.__touch) pressEnd(btn); });
-      btn.addEventListener('pointercancel', function () { if (btn.__touch) { btn.__touch = false; pressAbort(btn); } });
       btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
       btn.addEventListener('click', function (e) {
         e.preventDefault();
-        if (btn.__touch) { btn.__touch = false; return; }   // дотик уже оброблено у pointerdown/pointerup
-        clickFill(btn);                                      // миша / клавіатура
+        var pt = btn.__touchAt;
+        btn.__touchAt = 0;
+        if (pt && performance.now() - pt > HOLD_MS) return;   // зажаття: без реакції
+        clickFill(btn);
       });
     }
     function runLink(a) {
